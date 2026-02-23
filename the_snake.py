@@ -1,15 +1,18 @@
 from random import randint
-from typing import Optional, List, Tuple
+from typing import Tuple
+
 import pygame as pg
 
+# Аннотации типов
+Pointer = Tuple[int, int]
+Color = Tuple[int, int, int]
+
+# Константы с аннотациями типов
 SCREEN_WIDTH: int = 640
 SCREEN_HEIGHT: int = 480
 GRID_SIZE: int = 20
 GRID_WIDTH: int = SCREEN_WIDTH // GRID_SIZE
 GRID_HEIGHT: int = SCREEN_HEIGHT // GRID_SIZE
-
-Pointer = Tuple[int, int]
-Color = Tuple[int, int, int]
 
 UP: Pointer = (0, -1)
 DOWN: Pointer = (0, 1)
@@ -20,31 +23,48 @@ BOARD_BACKGROUND_COLOR: Color = (0, 0, 0)
 BORDER_COLOR: Color = (93, 216, 228)
 APPLE_COLOR: Color = (255, 0, 0)
 SNAKE_COLOR: Color = (0, 255, 0)
-
 SPEED: int = 20
 
-screen: pg.Surface = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
+screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), 0, 32)
 pg.display.set_caption('Змейка')
-clock: pg.time.Clock = pg.time.Clock()
+clock = pg.time.Clock()
 
 
 class GameObject:
-    def __init__(self, body_color: Optional[Color] = None) -> None:
-        self.position: Optional[Pointer] = None
-        self.body_color: Optional[Color] = body_color
+    """Базовый класс для игровых объектов."""
+
+    def __init__(
+        self,
+        position: Tuple[int, int] = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),
+        body_color: Color = None
+    ) -> None:
+        """
+        Инициализация игрового объекта.
+
+        Args:
+            position: позиция объекта на экране.
+            body_color: цвет объекта в формате RGB.
+        """
+        self.position = position
+        self.body_color = body_color
 
     def draw(self) -> None:
-        raise NotImplementedError("Метод draw должен быть реализован в наследнике")
+        """Отрисовать объект на экране."""
+        raise NotImplementedError("Метод должен быть реализован в наследнике")
 
 
 class Apple(GameObject):
-    def __init__(self) -> None:
-        super().__init__(body_color=APPLE_COLOR)
-        self.position: Optional[Pointer] = None
+    """Класс яблока в игре «Змейка»."""
 
-    def randomize_position(self, occupied_positions: List[Pointer]) -> None:
+    def __init__(self, occupied_positions: list = None):
+        """Инициализация яблока."""
+        super().__init__(body_color=APPLE_COLOR)
+        self.randomize_position(occupied_positions or [])
+
+    def randomize_position(self, occupied_positions: list) -> None:
         while True:
-            new_position: Pointer = (
+
+            new_position = (
                 randint(0, GRID_WIDTH - 1) * GRID_SIZE,
                 randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
             )
@@ -53,29 +73,34 @@ class Apple(GameObject):
                 break
 
     def draw(self) -> None:
-        if self.position is None:
-            return
+        """Отрисовать яблоко на экране."""
         rect = pg.Rect(self.position, (GRID_SIZE, GRID_SIZE))
         pg.draw.rect(screen, self.body_color, rect)
         pg.draw.rect(screen, BORDER_COLOR, rect, 1)
 
 
 class Snake(GameObject):
-    def __init__(self) -> None:
+    """Класс змейки в игре."""
+
+    def __init__(self):
+        """Инициализация змейки."""
         super().__init__(body_color=SNAKE_COLOR)
         self.length: int = 1
-        self.positions: List[Pointer] = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
+        self.positions: list[Tuple[int, int]] = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
         self.direction: Pointer = RIGHT
-        self.next_direction: Optional[Pointer] = None
-        self.last: Optional[Pointer] = None
+        self.next_direction: Pointer | None = None
+        self.last: Tuple[int, int] | None = None
 
     def update_direction(self) -> None:
+        """Обновить направление движения змейки."""
         if self.next_direction:
             self.direction = self.next_direction
             self.next_direction = None
 
     def move(self) -> None:
-        head_x, head_y = self.get_head_position()
+        """Переместить змейку на одну клетку."""
+        head = self.get_head_position()
+        head_x, head_y = head
         dx, dy = self.direction
         new_x = (head_x + dx * GRID_SIZE) % SCREEN_WIDTH
         new_y = (head_y + dy * GRID_SIZE) % SCREEN_HEIGHT
@@ -87,10 +112,16 @@ class Snake(GameObject):
         if len(self.positions) > self.length:
             self.positions.pop()
 
-    def get_head_position(self) -> Pointer:
+    def get_head_position(self) -> Tuple[int, int]:
+        """Получить позицию головы змейки.
+
+        Returns:
+            Координаты головы змейки.
+        """
         return self.positions[0]
 
     def reset(self) -> None:
+        """Сбросить змейку в начальное состояние"""
         self.length = 1
         self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
         self.direction = RIGHT
@@ -98,6 +129,7 @@ class Snake(GameObject):
         self.last = None
 
     def draw(self) -> None:
+        """Отрисовать змейку на экране."""
         for position in self.positions[:-1]:
             rect = pg.Rect(position, (GRID_SIZE, GRID_SIZE))
             pg.draw.rect(screen, self.body_color, rect)
@@ -113,6 +145,11 @@ class Snake(GameObject):
 
 
 def handle_keys(game_object: Snake) -> None:
+    """Обработать нажатия клавиш.
+
+    Args:
+        game_object: объект змейки для управления.
+    """
     for event in pg.event.get():
         if event.type == pg.QUIT:
             pg.quit()
@@ -129,10 +166,10 @@ def handle_keys(game_object: Snake) -> None:
 
 
 def main() -> None:
+    """Основная функция игры — запуск игрового цикла."""
     pg.init()
     snake = Snake()
-    apple = Apple()
-    apple.randomize_position(snake.positions)
+    apple = Apple(snake.positions)
 
     while True:
         clock.tick(SPEED)
@@ -149,7 +186,6 @@ def main() -> None:
 
         if head in snake.positions[1:]:
             snake.reset()
-            apple.randomize_position(snake.positions)
 
         screen.fill(BOARD_BACKGROUND_COLOR)
         snake.draw()
