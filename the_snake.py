@@ -3,16 +3,21 @@ from typing import Tuple
 
 import pygame as pg
 
-# Аннотации типов
 Pointer = Tuple[int, int]
 Color = Tuple[int, int, int]
 
-# Константы с аннотациями типов
 SCREEN_WIDTH: int = 640
 SCREEN_HEIGHT: int = 480
 GRID_SIZE: int = 20
 GRID_WIDTH: int = SCREEN_WIDTH // GRID_SIZE
 GRID_HEIGHT: int = SCREEN_HEIGHT // GRID_SIZE
+
+
+INITIAL_SNAKE_POSITION: Tuple[int, int] = (
+    SCREEN_WIDTH // 2,
+    SCREEN_HEIGHT // 2
+)
+
 
 UP: Pointer = (0, -1)
 DOWN: Pointer = (0, 1)
@@ -35,7 +40,7 @@ class GameObject:
 
     def __init__(
         self,
-        position: Tuple[int, int] = (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2),
+        position: Tuple[int, int] = INITIAL_SNAKE_POSITION,
         body_color: Color = None
     ) -> None:
         """
@@ -62,8 +67,8 @@ class Apple(GameObject):
         self.randomize_position(occupied_positions or [])
 
     def randomize_position(self, occupied_positions: list) -> None:
+        """Разместить яблоко на поле, избегая занятых позиций."""
         while True:
-
             new_position = (
                 randint(0, GRID_WIDTH - 1) * GRID_SIZE,
                 randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
@@ -86,7 +91,7 @@ class Snake(GameObject):
         """Инициализация змейки."""
         super().__init__(body_color=SNAKE_COLOR)
         self.length: int = 1
-        self.positions: list[Tuple[int, int]] = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
+        self.positions: list[Tuple[int, int]] = [INITIAL_SNAKE_POSITION]
         self.direction: Pointer = RIGHT
         self.next_direction: Pointer | None = None
         self.last: Tuple[int, int] | None = None
@@ -121,9 +126,9 @@ class Snake(GameObject):
         return self.positions[0]
 
     def reset(self) -> None:
-        """Сбросить змейку в начальное состояние"""
+        """Сбросить змейку в начальное состояние."""
         self.length = 1
-        self.positions = [(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)]
+        self.positions = [INITIAL_SNAKE_POSITION]
         self.direction = RIGHT
         self.next_direction = None
         self.last = None
