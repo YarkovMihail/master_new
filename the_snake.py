@@ -55,7 +55,7 @@ class GameObject:
 
     def draw(self) -> None:
         """Отрисовать объект на экране."""
-        raise NotImplementedError("Метод должен быть реализован в наследнике")
+        raise NotImplementedError('Метод должен быть реализован в наследнике')
 
 
 class Apple(GameObject):
